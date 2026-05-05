@@ -1,0 +1,43 @@
+{
+  "summary": "Backend e2e tests rewritten for the multi-tenant refactor. 27/27 passed (100%). Verified /api/auth/register-admin (school + admin creation, duplicate email -> 400, /auth/register removed), login + /auth/me return school_id+school_name for admin/teacher/parent, /api/school GET+PUT, parents CRUD with delete-unlink, students with parent_id and parent_email auto-create (+ generated_parent_password), parent reused for multiple children, teachers auto-generated password, subjects/classes carry school_id, multi-tenant isolation across two distinct schools (parents/students/teachers/subjects), parent role sees only their children + their grades, AI chat forbidden to parent and works for admin via Claude Sonnet 4.5.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/school", "issue": "Accepts SchoolIn payload via model_dump() that overwrites address/phone with null when only name is supplied. Consider exclude_unset/$set partial."},
+      {"endpoint": "POST /api/students (auto-create parent)", "issue": "If parent_email exists in another school OR with a different role, returns 400 ('البريد مستخدم لحساب آخر') — correct, but error message could distinguish role vs cross-school conflict for clarity."},
+      {"endpoint": "GET /api/grades (parent)", "issue": "When parent has no children, query is set to {'student_id': '_none_'} which works but is hacky; cleaner to short-circuit and return []. "},
+      {"endpoint": "DELETE /api/parents/{id}", "issue": "students.update_many lacks school_id filter; safe today since parent_id is unique, but should be scoped for defense-in-depth."},
+      {"endpoint": "POST /api/parents", "issue": "Returns generated_password = the password the admin sent, not a server-generated one. Field name is misleading; rename to 'password' or only return it if auto-generated."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_school_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: scope students.update_many in delete_parent to current school_id.",
+    "Optional: PUT /api/school should support partial updates (exclude_unset).",
+    "Optional: rename 'generated_password' on POST /api/parents since admin supplies the password."
+  ],
+  "critical_code_review_comments": [
+    "server.py is ~650 lines now; consider splitting into routers (auth/school/academic/ai) before it grows further.",
+    "secure=False on auth cookie is acceptable for preview but must be True in production behind HTTPS.",
+    "CORS allow_origins=['*'] with allow_credentials=False — Bearer token works fine; cookies will not be sent cross-origin (matches Bearer-token testing).",
+    "Mongo _id consistently excluded via projections — verified in /api/parents and others.",
+    "Indexes created on startup (users.email unique, school_id+role compound) — good.",
+    "Email uniqueness is enforced both at app layer and DB layer.",
+    "School_id scoping is consistent across list/create/update/delete for subjects, classes, teachers, students, attendance, grades, schedule — multi-tenancy verified by tests.",
+    "Role 'student' fully removed from server.py Role literal and seeds; aligned with PRD."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_school_api.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "not tested"},
+  "test_credentials": "admin@school.com/Admin@123, teacher@school.com/Teacher@123, parent@school.com/Parent@123 — all working as documented in /app/memory/test_credentials.md.",
+  "seed_data_creation": "Tests register a fresh admin+school per session (TEST_admin_*) and create TEST_-prefixed parents/students/teachers/subjects/classes/grades within both the demo school and the second school. No teardown; data is uniquely suffixed and namespaced.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend multi-tenant refactor is solid. /app/backend/tests/test_school_api.py covers the full surface with two-school isolation tests. AI chat uses emergentintegrations + Claude Sonnet 4.5 (~5s). Run with `REACT_APP_BACKEND_URL=$(grep REACT_APP_BACKEND_URL /app/frontend/.env | cut -d= -f2) pytest backend/tests/test_school_api.py -v`. /api/auth/register has been removed; only /api/auth/register-admin is public.",
+  "rca of the issue": "N/A — no functional issues found."
+}

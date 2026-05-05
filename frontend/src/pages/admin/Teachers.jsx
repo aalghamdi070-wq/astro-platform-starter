@@ -4,13 +4,15 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../components/ui/dialog";
-import { Plus, PencilSimple, Trash } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, Copy, CheckCircle, Lock } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 export default function AdminTeachers() {
   const [items, setItems] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [open, setOpen] = useState(false);
+  const [credsOpen, setCredsOpen] = useState(false);
+  const [creds, setCreds] = useState(null);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", subject_ids: [] });
 
@@ -26,12 +28,21 @@ export default function AdminTeachers() {
   const save = async (e) => {
     e.preventDefault();
     try {
-      const payload = { ...form };
-      if (!payload.email) delete payload.email;
-      if (!payload.password) delete payload.password;
-      if (editing) await api.put(`/teachers/${editing.id}`, payload);
-      else await api.post("/teachers", payload);
-      toast.success(editing ? "تم التحديث" : "تمت الإضافة");
+      if (editing) {
+        const payload = { name: form.name, email: form.email, phone: form.phone, subject_ids: form.subject_ids };
+        if (form.password) payload.password = form.password;
+        await api.put(`/teachers/${editing.id}`, payload);
+        toast.success("تم التحديث");
+      } else {
+        const payload = { name: form.name, email: form.email, phone: form.phone, subject_ids: form.subject_ids };
+        if (form.password) payload.password = form.password;
+        const { data } = await api.post("/teachers", payload);
+        toast.success("تمت الإضافة");
+        if (data.generated_password) {
+          setCreds({ email: data.email, password: data.generated_password });
+          setCredsOpen(true);
+        }
+      }
       setOpen(false); load();
     } catch (err) { toast.error(formatApiError(err.response?.data?.detail)); }
   };
@@ -55,6 +66,7 @@ export default function AdminTeachers() {
         <div>
           <div className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-2">إدارة</div>
           <h1 className="font-heading text-3xl font-black tracking-tight">المعلمون</h1>
+          <p className="text-sm text-slate-500 mt-1">يتم إنشاء حساب لكل معلم وتسليم بيانات الدخول له.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -66,8 +78,8 @@ export default function AdminTeachers() {
             <DialogHeader><DialogTitle className="font-heading">{editing ? "تعديل معلم" : "إضافة معلم"}</DialogTitle></DialogHeader>
             <form onSubmit={save} className="space-y-3">
               <div><Label>الاسم</Label><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="teacher-name" /></div>
-              <div><Label>البريد</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} data-testid="teacher-email" /></div>
-              {!editing && <div><Label>كلمة المرور</Label><Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} data-testid="teacher-password" /></div>}
+              <div><Label>البريد *</Label><Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} data-testid="teacher-email" /></div>
+              <div><Label>كلمة المرور (تترك فارغة للتوليد)</Label><Input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} data-testid="teacher-password" /></div>
               <div><Label>الجوال</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
               <div>
                 <Label className="mb-2 block">المواد</Label>
@@ -120,6 +132,33 @@ export default function AdminTeachers() {
           </tbody>
         </table>
       </div>
+
+      <Dialog open={credsOpen} onOpenChange={setCredsOpen}>
+        <DialogContent dir="rtl" data-testid="teacher-creds-dialog">
+          <DialogHeader>
+            <DialogTitle className="font-heading flex items-center gap-2">
+              <CheckCircle size={20} weight="fill" color="#2A9D8F" /> تم إنشاء حساب المعلم
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">سلم بيانات الدخول التالية للمعلم:</p>
+            <div className="bg-slate-50 border border-slate-200 rounded-md p-4 font-mono text-sm space-y-2">
+              <div className="flex justify-between items-center">
+                <span>البريد: <strong>{creds?.email}</strong></span>
+                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(creds?.email || ""); toast.success("تم النسخ"); }}><Copy size={14} /></Button>
+              </div>
+              <div className="flex justify-between items-center">
+                <span><Lock size={12} className="inline ms-1" /> كلمة المرور: <strong>{creds?.password}</strong></span>
+                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(creds?.password || ""); toast.success("تم النسخ"); }}><Copy size={14} /></Button>
+              </div>
+            </div>
+            <Button className="w-full" onClick={() => {
+              navigator.clipboard.writeText(`البريد: ${creds?.email}\nكلمة المرور: ${creds?.password}`);
+              toast.success("تم نسخ البيانات");
+            }}>نسخ كل البيانات</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

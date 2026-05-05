@@ -10,15 +10,16 @@ import DashboardLayout from "./components/DashboardLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminStudents from "./pages/admin/Students";
 import AdminTeachers from "./pages/admin/Teachers";
+import AdminParents from "./pages/admin/Parents";
 import AdminClasses from "./pages/admin/Classes";
 import AdminSubjects from "./pages/admin/Subjects";
 import AdminSchedule from "./pages/admin/Schedule";
 import AdminAIReports from "./pages/admin/AIReports";
+import AdminSchool from "./pages/admin/School";
 import TeacherOverview from "./pages/teacher/TeacherOverview";
 import TeacherAttendance from "./pages/teacher/Attendance";
 import TeacherGrades from "./pages/teacher/Grades";
 import TeacherAssistant from "./pages/teacher/AIAssistant";
-import StudentOverview from "./pages/student/StudentOverview";
 import ParentOverview from "./pages/parent/ParentOverview";
 
 function ProtectedRoute({ children, roles }) {
@@ -56,10 +57,12 @@ function App() {
               <Route index element={<AdminOverview />} />
               <Route path="students" element={<AdminStudents />} />
               <Route path="teachers" element={<AdminTeachers />} />
+              <Route path="parents" element={<AdminParents />} />
               <Route path="classes" element={<AdminClasses />} />
               <Route path="subjects" element={<AdminSubjects />} />
               <Route path="schedule" element={<AdminSchedule />} />
               <Route path="ai-reports" element={<AdminAIReports />} />
+              <Route path="school" element={<AdminSchool />} />
             </Route>
 
             <Route path="/teacher" element={<ProtectedRoute roles={["teacher"]}><DashboardLayout role="teacher" /></ProtectedRoute>}>
@@ -67,10 +70,6 @@ function App() {
               <Route path="attendance" element={<TeacherAttendance />} />
               <Route path="grades" element={<TeacherGrades />} />
               <Route path="assistant" element={<TeacherAssistant />} />
-            </Route>
-
-            <Route path="/student" element={<ProtectedRoute roles={["student"]}><DashboardLayout role="student" /></ProtectedRoute>}>
-              <Route index element={<StudentOverview />} />
             </Route>
 
             <Route path="/parent" element={<ProtectedRoute roles={["parent"]}><DashboardLayout role="parent" /></ProtectedRoute>}>

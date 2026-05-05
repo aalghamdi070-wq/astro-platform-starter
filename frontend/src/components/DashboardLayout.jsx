@@ -2,19 +2,22 @@ import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "./ui/button";
 import {
-  House, Users, ChalkboardTeacher, Books, Calendar, ChartLine,
-  ClipboardText, Robot, Student, SignOut, GraduationCap, UsersThree
+  House, ChalkboardTeacher, Books, Calendar, ChartLine,
+  ClipboardText, Robot, Student, SignOut, GraduationCap, UsersThree,
+  UserCircleGear, Buildings,
 } from "@phosphor-icons/react";
 
 const NAV = {
   admin: [
     { to: "/admin", label: "الرئيسية", icon: House, end: true },
     { to: "/admin/students", label: "الطلاب", icon: Student },
+    { to: "/admin/parents", label: "أولياء الأمور", icon: UserCircleGear },
     { to: "/admin/teachers", label: "المعلمون", icon: ChalkboardTeacher },
     { to: "/admin/classes", label: "الفصول", icon: UsersThree },
     { to: "/admin/subjects", label: "المواد", icon: Books },
     { to: "/admin/schedule", label: "الجدول", icon: Calendar },
     { to: "/admin/ai-reports", label: "تقارير ذكية", icon: ChartLine },
+    { to: "/admin/school", label: "بيانات المدرسة", icon: Buildings },
   ],
   teacher: [
     { to: "/teacher", label: "الرئيسية", icon: House, end: true },
@@ -22,17 +25,12 @@ const NAV = {
     { to: "/teacher/grades", label: "الدرجات", icon: GraduationCap },
     { to: "/teacher/assistant", label: "المساعد الذكي", icon: Robot },
   ],
-  student: [
-    { to: "/student", label: "الرئيسية", icon: House, end: true },
-  ],
   parent: [
     { to: "/parent", label: "الرئيسية", icon: House, end: true },
   ],
 };
 
-const ROLE_LABEL = {
-  admin: "مدير", teacher: "معلم", student: "طالب", parent: "ولي أمر",
-};
+const ROLE_LABEL = { admin: "مدير", teacher: "معلم", parent: "ولي أمر" };
 
 export default function DashboardLayout({ role }) {
   const { user, logout } = useAuth();
@@ -46,20 +44,19 @@ export default function DashboardLayout({ role }) {
 
   return (
     <div className="min-h-screen bg-slate-50 flex" data-testid={`${role}-layout`}>
-      {/* Sidebar */}
       <aside className="w-64 bg-white border-l border-slate-200 hidden md:flex flex-col" data-testid="sidebar">
         <div className="p-6 border-b border-slate-200">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 bg-[#0A2540] rounded-md flex items-center justify-center">
               <GraduationCap size={20} weight="fill" color="#fff" />
             </div>
-            <div>
-              <div className="font-heading font-black text-lg leading-tight">المدرسة</div>
+            <div className="min-w-0">
+              <div className="font-heading font-black text-base leading-tight truncate">{user?.school_name || "المدرسة"}</div>
               <div className="text-xs text-slate-500">{ROLE_LABEL[role]}</div>
             </div>
           </div>
         </div>
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {items.map((it) => {
             const Icon = it.icon;
             return (
@@ -93,7 +90,6 @@ export default function DashboardLayout({ role }) {
         </div>
       </aside>
 
-      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200 px-6 py-4">
           <div className="flex items-center justify-between">
