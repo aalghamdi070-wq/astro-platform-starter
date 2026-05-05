@@ -1,0 +1,108 @@
+{
+  "theme": "Light",
+  "archetype": "4 (Swiss & High-Contrast)",
+  "global_rules": {
+    "rtl_support": "CRITICAL: The application is Arabic only. Ensure `<html dir='rtl' lang='ar'>` is set. Use logical Tailwind classes (e.g., `ms-`, `me-`, `ps-`, `pe-`, `text-start`, `text-end`) instead of left/right specific classes to ensure proper RTL rendering.",
+    "typography": "Do not use Inter, Roboto, or generic fonts. Use 'Kufam' for headings and 'Tajawal' for body text. Ensure strict text hierarchy.",
+    "colors": "Strictly follow the Swiss High-Contrast archetype. Do NOT use purple/violet gradients on white. Use Stark White base with Navy/Klein Blue and Signal Red accents.",
+    "spacing": "Generous spacing. Use p-6 or p-8 for containers with borders. Avoid cramped data.",
+    "testing": "All interactive and key informational elements MUST include a `data-testid` attribute (kebab-case, role-based)."
+  },
+  "typography": {
+    "font_family": {
+      "headings": "'Kufam', sans-serif",
+      "body": "'Tajawal', sans-serif"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight font-black",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl font-semibold",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small_labels": "text-sm uppercase tracking-widest font-bold text-slate-500"
+    }
+  },
+  "colors": {
+    "background": {
+      "base": "#FFFFFF",
+      "surface": "#F8FAFC",
+      "surface_alt": "#F1F5F9"
+    },
+    "text": {
+      "primary": "#020617",
+      "secondary": "#475569",
+      "inverse": "#FFFFFF"
+    },
+    "brand": {
+      "primary": "#0A2540",
+      "primary_hover": "#0F3A66",
+      "accent": "#E63946",
+      "warning": "#F4A261",
+      "success": "#2A9D8F"
+    },
+    "borders": {
+      "default": "#E2E8F0",
+      "focus": "#0A2540"
+    }
+  },
+  "surfaces_and_micro_themes": {
+    "dashboard_cards": {
+      "style": "Flat Solid",
+      "classes": "bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200"
+    },
+    "header_nav": {
+      "style": "Crystal Glass",
+      "classes": "sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200"
+    },
+    "ai_components": {
+      "style": "The Tracing Beam / Glowing Border",
+      "classes": "bg-slate-50 border border-[#0A2540]/20 relative overflow-hidden"
+    }
+  },
+  "layout_patterns": {
+    "dashboard_grid": {
+      "type": "Control Room Grid",
+      "classes": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+      "span_logic": {
+        "summary_widget": "col-span-1",
+        "main_chart": "col-span-2 row-span-2",
+        "feed_list": "col-span-1 row-span-2"
+      }
+    }
+  },
+  "components_strategy": {
+    "buttons": {
+      "primary": "bg-[#0A2540] text-white hover:bg-[#0F3A66] rounded-md px-6 py-2 font-medium transition-colors",
+      "accent": "bg-[#E63946] text-white hover:bg-[#D90429] rounded-md px-6 py-2 font-medium transition-colors",
+      "outline": "border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-md px-6 py-2 font-medium transition-colors"
+    },
+    "inputs": "bg-white border border-slate-300 rounded-md px-4 py-2 focus:ring-2 focus:ring-[#0A2540] focus:border-transparent outline-none",
+    "tables": "Shadcn UI tables customized with text-start (RTL) and sharp 1px borders. Header rows in light slate (bg-slate-50).",
+    "charts": "Recharts using primary brand colors (#0A2540, #E63946) with minimal grid lines and stark white tooltips."
+  },
+  "motion_and_interactions": {
+    "hover_states": "All buttons and cards must have hover states. Cards slightly lift (-translate-y-1).",
+    "page_transitions": "Staggered fade-in for dashboard grid items using Framer Motion.",
+    "ai_chatbot": "Smooth slide-in from the bottom-start position (RTL-aware bottom-right)."
+  },
+  "image_urls": [
+    {
+      "url": "https://images.pexels.com/photos/8926848/pexels-photo-8926848.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Group of students and teacher walking in a school courtyard",
+      "category": "hero_or_parent_dashboard"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1748609160056-7b95f30041f0?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxkYXNoYm9hcmQlMjBkYXRhJTIwY2hhcnQlMjBtb2Rlcm58ZW58MHx8fHwxNzc3OTc0MTkzfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Analyzing data on a tablet",
+      "category": "admin_analytics_context"
+    }
+  ],
+  "instructions_to_main_agent": [
+    "Install and setup @phosphor-icons/react for professional, consistent icons.",
+    "Use framer-motion for micro-interactions and staggered entry animations.",
+    "Import Google fonts in HTML head: <link href='https://fonts.googleapis.com/css2?family=Kufam:ital,wght@0,400..900;1,400..900&family=Tajawal:wght@200;300;400;500;700;800;900&display=swap' rel='stylesheet'>",
+    "Ensure Shadcn components are fully RTL compatible. For Dropdowns and Selects, verify the popovers render on the correct side.",
+    "Every role (Admin, Teacher, Student, Parent) must have its own distinct dashboard route.",
+    "The AI Chatbot should be persistent for teachers, ideally as a floating widget or a dedicated split-pane."
+  ]
+}
