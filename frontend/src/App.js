@@ -1,52 +1,84 @@
 import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "sonner";
+import "./App.css";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import DashboardLayout from "./components/DashboardLayout";
+import AdminOverview from "./pages/admin/AdminOverview";
+import AdminStudents from "./pages/admin/Students";
+import AdminTeachers from "./pages/admin/Teachers";
+import AdminClasses from "./pages/admin/Classes";
+import AdminSubjects from "./pages/admin/Subjects";
+import AdminSchedule from "./pages/admin/Schedule";
+import AdminAIReports from "./pages/admin/AIReports";
+import TeacherOverview from "./pages/teacher/TeacherOverview";
+import TeacherAttendance from "./pages/teacher/Attendance";
+import TeacherGrades from "./pages/teacher/Grades";
+import TeacherAssistant from "./pages/teacher/AIAssistant";
+import StudentOverview from "./pages/student/StudentOverview";
+import ParentOverview from "./pages/parent/ParentOverview";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function ProtectedRoute({ children, roles }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-slate-500">جاري التحميل...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (roles && !roles.includes(user.role)) return <Navigate to={`/${user.role}`} replace />;
+  return children;
+}
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+function RoleRedirect() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to={`/${user.role}`} replace />;
+}
 
 function App() {
+  useEffect(() => {
+    document.documentElement.dir = "rtl";
+    document.documentElement.lang = "ar";
+  }, []);
   return (
     <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Toaster position="top-center" richColors closeButton dir="rtl" />
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/dashboard" element={<RoleRedirect />} />
+
+            <Route path="/admin" element={<ProtectedRoute roles={["admin"]}><DashboardLayout role="admin" /></ProtectedRoute>}>
+              <Route index element={<AdminOverview />} />
+              <Route path="students" element={<AdminStudents />} />
+              <Route path="teachers" element={<AdminTeachers />} />
+              <Route path="classes" element={<AdminClasses />} />
+              <Route path="subjects" element={<AdminSubjects />} />
+              <Route path="schedule" element={<AdminSchedule />} />
+              <Route path="ai-reports" element={<AdminAIReports />} />
+            </Route>
+
+            <Route path="/teacher" element={<ProtectedRoute roles={["teacher"]}><DashboardLayout role="teacher" /></ProtectedRoute>}>
+              <Route index element={<TeacherOverview />} />
+              <Route path="attendance" element={<TeacherAttendance />} />
+              <Route path="grades" element={<TeacherGrades />} />
+              <Route path="assistant" element={<TeacherAssistant />} />
+            </Route>
+
+            <Route path="/student" element={<ProtectedRoute roles={["student"]}><DashboardLayout role="student" /></ProtectedRoute>}>
+              <Route index element={<StudentOverview />} />
+            </Route>
+
+            <Route path="/parent" element={<ProtectedRoute roles={["parent"]}><DashboardLayout role="parent" /></ProtectedRoute>}>
+              <Route index element={<ParentOverview />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </div>
   );
 }

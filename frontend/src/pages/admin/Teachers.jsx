@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import api, { formatApiError } from "../../lib/api";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../components/ui/dialog";
+import { Plus, PencilSimple, Trash } from "@phosphor-icons/react";
+import { toast } from "sonner";
+
+export default function AdminTeachers() {
+  const [items, setItems] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", subject_ids: [] });
+
+  const load = async () => {
+    const [t, s] = await Promise.all([api.get("/teachers"), api.get("/subjects")]);
+    setItems(t.data); setSubjects(s.data);
+  };
+  useEffect(() => { load(); }, []);
+
+  const openNew = () => { setEditing(null); setForm({ name: "", email: "", password: "", phone: "", subject_ids: [] }); setOpen(true); };
+  const openEdit = (it) => { setEditing(it); setForm({ name: it.name, email: it.email || "", password: "", phone: it.phone || "", subject_ids: it.subject_ids || [] }); setOpen(true); };
+
+  const save = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = { ...form };
+      if (!payload.email) delete payload.email;
+      if (!payload.password) delete payload.password;
+      if (editing) await api.put(`/teachers/${editing.id}`, payload);
+      else await api.post("/teachers", payload);
+      toast.success(editing ? "تم التحديث" : "تمت الإضافة");
+      setOpen(false); load();
+    } catch (err) { toast.error(formatApiError(err.response?.data?.detail)); }
+  };
+
+  const del = async (id) => {
+    if (!window.confirm("هل تريد الحذف؟")) return;
+    await api.delete(`/teachers/${id}`); toast.success("تم الحذف"); load();
+  };
+
+  const toggleSubject = (sid) => {
+    setForm((f) => f.subject_ids.includes(sid)
+      ? { ...f, subject_ids: f.subject_ids.filter((x) => x !== sid) }
+      : { ...f, subject_ids: [...f.subject_ids, sid] });
+  };
+
+  const subjectName = (id) => subjects.find((s) => s.id === id)?.name || "";
+
+  return (
+    <div className="space-y-6" data-testid="admin-teachers-page">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-2">إدارة</div>
+          <h1 className="font-heading text-3xl font-black tracking-tight">المعلمون</h1>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openNew} className="bg-[#0A2540] hover:bg-[#0F3A66]" data-testid="add-teacher-btn">
+              <Plus size={16} weight="bold" className="ms-1" /> إضافة معلم
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md" dir="rtl">
+            <DialogHeader><DialogTitle className="font-heading">{editing ? "تعديل معلم" : "إضافة معلم"}</DialogTitle></DialogHeader>
+            <form onSubmit={save} className="space-y-3">
+              <div><Label>الاسم</Label><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="teacher-name" /></div>
+              <div><Label>البريد</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} data-testid="teacher-email" /></div>
+              {!editing && <div><Label>كلمة المرور</Label><Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} data-testid="teacher-password" /></div>}
+              <div><Label>الجوال</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+              <div>
+                <Label className="mb-2 block">المواد</Label>
+                <div className="flex flex-wrap gap-2">
+                  {subjects.length === 0 && <span className="text-xs text-slate-400">أضف مواد أولاً</span>}
+                  {subjects.map((s) => {
+                    const on = form.subject_ids.includes(s.id);
+                    return (
+                      <button type="button" key={s.id} onClick={() => toggleSubject(s.id)}
+                        className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${on ? "bg-[#0A2540] text-white border-[#0A2540]" : "bg-white border-slate-300"}`}>
+                        {s.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <DialogFooter><Button type="submit" className="bg-[#0A2540]" data-testid="save-teacher">حفظ</Button></DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <table className="w-full text-sm" dir="rtl">
+          <thead className="bg-slate-50 border-b border-slate-200">
+            <tr>
+              <th className="p-3 text-start font-bold">الاسم</th>
+              <th className="p-3 text-start font-bold">البريد</th>
+              <th className="p-3 text-start font-bold">الجوال</th>
+              <th className="p-3 text-start font-bold">المواد</th>
+              <th className="p-3 text-start font-bold">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400">لا يوجد معلمون بعد</td></tr>}
+            {items.map((t) => (
+              <tr key={t.id} className="border-b border-slate-100 hover:bg-slate-50">
+                <td className="p-3 font-medium">{t.name}</td>
+                <td className="p-3 text-slate-600">{t.email || "—"}</td>
+                <td className="p-3">{t.phone || "—"}</td>
+                <td className="p-3 text-slate-600">{(t.subject_ids || []).map(subjectName).filter(Boolean).join("، ") || "—"}</td>
+                <td className="p-3">
+                  <div className="flex gap-2">
+                    <Button size="icon" variant="ghost" onClick={() => openEdit(t)} data-testid={`edit-teacher-${t.id}`}><PencilSimple size={16} /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => del(t.id)} data-testid={`delete-teacher-${t.id}`}><Trash size={16} color="#E63946" /></Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
