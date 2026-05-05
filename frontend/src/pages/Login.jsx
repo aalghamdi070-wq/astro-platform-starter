@@ -97,6 +97,10 @@ export default function Login() {
             هل تريد تسجيل مدرسة جديدة؟{" "}
             <Link to="/register" className="text-[#0A2540] font-bold hover:underline" data-testid="link-register">سجّل مدرستك</Link>
           </p>
+          <p className="mt-2 text-sm text-slate-500 text-center">
+            ولي أمر؟{" "}
+            <Link to="/parent-register" className="text-[#E63946] font-bold hover:underline" data-testid="link-parent-register">انضم بِرمز المدرسة</Link>
+          </p>
         </form>
       </div>
     </div>

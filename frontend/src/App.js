@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ParentRegister from "./pages/ParentRegister";
 import DashboardLayout from "./components/DashboardLayout";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminStudents from "./pages/admin/Students";
@@ -51,6 +52,7 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/parent-register" element={<ParentRegister />} />
             <Route path="/dashboard" element={<RoleRedirect />} />
 
             <Route path="/admin" element={<ProtectedRoute roles={["admin"]}><DashboardLayout role="admin" /></ProtectedRoute>}>

@@ -6,6 +6,8 @@ load_dotenv(ROOT_DIR / '.env')
 
 import os
 import uuid
+import secrets
+import string
 import logging
 import bcrypt
 import jwt
@@ -84,6 +86,22 @@ def school_filter(user: dict) -> dict:
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
+def gen_invite_code() -> str:
+    alphabet = string.ascii_uppercase + string.digits
+    # No 0/O/I/1 to avoid confusion
+    alphabet = alphabet.replace("0", "").replace("O", "").replace("I", "").replace("1", "")
+    return "".join(secrets.choice(alphabet) for _ in range(8))
+
+async def ensure_invite_code(school: dict) -> dict:
+    if not school.get("invite_code"):
+        code = gen_invite_code()
+        # ensure uniqueness
+        while await db.schools.find_one({"invite_code": code}):
+            code = gen_invite_code()
+        await db.schools.update_one({"id": school["id"]}, {"$set": {"invite_code": code}})
+        school["invite_code"] = code
+    return school
+
 # --- Models ---
 Role = Literal["admin", "teacher", "parent"]
 
@@ -137,6 +155,13 @@ class ParentIn(BaseModel):
     password: str = Field(min_length=6)
     phone: Optional[str] = None
 
+class ParentSelfRegisterIn(BaseModel):
+    name: str
+    email: EmailStr
+    password: str = Field(min_length=6)
+    phone: Optional[str] = None
+    invite_code: str
+
 class AttendanceIn(BaseModel):
     class_id: str
     date: str
@@ -174,9 +199,12 @@ async def register_admin(data: AdminRegisterIn, response: Response):
     if await db.users.find_one({"email": email}):
         raise HTTPException(400, "البريد الإلكتروني مستخدم")
     school_id = str(uuid.uuid4())
+    code = gen_invite_code()
+    while await db.schools.find_one({"invite_code": code}):
+        code = gen_invite_code()
     await db.schools.insert_one({
         "id": school_id, "name": data.school.name, "address": data.school.address,
-        "phone": data.school.phone, "created_at": now_iso(),
+        "phone": data.school.phone, "invite_code": code, "created_at": now_iso(),
     })
     uid = str(uuid.uuid4())
     await db.users.insert_one({
@@ -188,6 +216,26 @@ async def register_admin(data: AdminRegisterIn, response: Response):
     set_auth_cookie(response, token)
     return {"id": uid, "email": email, "name": data.name, "role": "admin",
             "school_id": school_id, "school_name": data.school.name, "token": token}
+
+@api.post("/auth/register-parent")
+async def register_parent(data: ParentSelfRegisterIn, response: Response):
+    code = data.invite_code.strip().upper()
+    school = await db.schools.find_one({"invite_code": code})
+    if not school:
+        raise HTTPException(404, "رمز المدرسة غير صحيح")
+    email = data.email.lower()
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(400, "البريد الإلكتروني مستخدم")
+    uid = str(uuid.uuid4())
+    await db.users.insert_one({
+        "id": uid, "email": email, "name": data.name, "role": "parent",
+        "school_id": school["id"], "phone": data.phone,
+        "password_hash": hash_password(data.password), "created_at": now_iso(),
+    })
+    token = create_access_token(uid, email, "parent", school["id"])
+    set_auth_cookie(response, token)
+    return {"id": uid, "email": email, "name": data.name, "role": "parent",
+            "school_id": school["id"], "school_name": school["name"], "token": token}
 
 @api.post("/auth/login")
 async def login(data: LoginIn, response: Response):
@@ -223,13 +271,26 @@ async def get_school(user: dict = Depends(get_current_user)):
     sid = user.get("school_id")
     if not sid:
         raise HTTPException(404, "لا توجد مدرسة")
-    return await db.schools.find_one({"id": sid}, {"_id": 0})
+    school = await db.schools.find_one({"id": sid}, {"_id": 0})
+    school = await ensure_invite_code(school)
+    # Hide invite code from non-admins
+    if user["role"] != "admin":
+        school.pop("invite_code", None)
+    return school
 
 @api.put("/school")
 async def update_school(data: SchoolIn, user: dict = Depends(require_roles("admin"))):
     sid = user["school_id"]
-    await db.schools.update_one({"id": sid}, {"$set": data.model_dump()})
+    await db.schools.update_one({"id": sid}, {"$set": data.model_dump(exclude_unset=True)})
     return await db.schools.find_one({"id": sid}, {"_id": 0})
+
+@api.post("/school/regenerate-code")
+async def regenerate_invite_code(user: dict = Depends(require_roles("admin"))):
+    code = gen_invite_code()
+    while await db.schools.find_one({"invite_code": code}):
+        code = gen_invite_code()
+    await db.schools.update_one({"id": user["school_id"]}, {"$set": {"invite_code": code}})
+    return {"invite_code": code}
 
 # --- Subjects ---
 @api.get("/subjects")

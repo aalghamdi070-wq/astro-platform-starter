@@ -49,6 +49,15 @@
 - Teacher: `teacher@school.com / Teacher@123`
 - Parent: `parent@school.com / Parent@123`
 
+### Iteration 3 — School Invite Code (parent self-register)
+- Each school has a unique 8-char `invite_code` (no 0/O/I/1 ambiguity)
+- New public endpoint `POST /api/auth/register-parent` with `invite_code` payload — creates parent account in matching school
+- New admin endpoint `POST /api/school/regenerate-code` to rotate code
+- `GET /api/school` now returns `invite_code` (admin only), auto-generates if missing for legacy schools
+- New page `/parent-register` (Arabic RTL) with prominent code field
+- Admin School page redesigned with prominent code card (copy code / copy link / regenerate)
+- Login page links to parent self-register
+
 ## Backlog
 ### P1
 - [ ] Partial PUT `/api/school` (`exclude_unset`)
