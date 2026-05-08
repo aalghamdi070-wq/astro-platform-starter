@@ -4,8 +4,9 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../components/ui/dialog";
-import { Plus, PencilSimple, Trash, Copy, CheckCircle, Lock } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, Copy, CheckCircle, Lock, PaperPlaneTilt } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import WhatsAppCredsButton from "../../components/WhatsAppCredsButton";
 
 export default function AdminTeachers() {
   const [items, setItems] = useState([]);
@@ -15,6 +16,15 @@ export default function AdminTeachers() {
   const [creds, setCreds] = useState(null);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", subject_ids: [] });
+
+  const resendCreds = async (t) => {
+    if (!window.confirm(`سيتم توليد كلمة مرور جديدة وإرسالها لـ ${t.name} عبر واتساب. متابعة؟`)) return;
+    try {
+      const { data } = await api.post(`/staff/${t.id}/reset-password`);
+      setCreds({ email: data.email, password: data.password, phone: data.phone, name: data.name, role: data.role });
+      setCredsOpen(true);
+    } catch (err) { toast.error("فشل توليد كلمة المرور"); }
+  };
 
   const load = async () => {
     const [t, s] = await Promise.all([api.get("/teachers"), api.get("/subjects")]);
@@ -39,7 +49,7 @@ export default function AdminTeachers() {
         const { data } = await api.post("/teachers", payload);
         toast.success("تمت الإضافة");
         if (data.generated_password) {
-          setCreds({ email: data.email, password: data.generated_password });
+          setCreds({ email: data.email, password: data.generated_password, phone: data.phone, name: data.name, role: "teacher" });
           setCredsOpen(true);
         }
       }
@@ -122,7 +132,8 @@ export default function AdminTeachers() {
                 <td className="p-3">{t.phone || "—"}</td>
                 <td className="p-3 text-slate-600">{(t.subject_ids || []).map(subjectName).filter(Boolean).join("، ") || "—"}</td>
                 <td className="p-3">
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" onClick={() => resendCreds(t)} data-testid={`resend-creds-${t.id}`} title="إعادة إرسال البيانات عبر واتساب"><PaperPlaneTilt size={16} color="#25D366" weight="fill" /></Button>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(t)} data-testid={`edit-teacher-${t.id}`}><PencilSimple size={16} /></Button>
                     <Button size="icon" variant="ghost" onClick={() => del(t.id)} data-testid={`delete-teacher-${t.id}`}><Trash size={16} color="#E63946" /></Button>
                   </div>
@@ -156,6 +167,13 @@ export default function AdminTeachers() {
               navigator.clipboard.writeText(`البريد: ${creds?.email}\nكلمة المرور: ${creds?.password}`);
               toast.success("تم نسخ البيانات");
             }}>نسخ كل البيانات</Button>
+            {creds?.phone && (
+              <WhatsAppCredsButton
+                phone={creds?.phone} name={creds?.name} email={creds?.email}
+                password={creds?.password} role={creds?.role || "teacher"}
+                className="w-full"
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

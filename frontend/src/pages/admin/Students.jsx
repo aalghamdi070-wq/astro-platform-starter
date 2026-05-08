@@ -5,8 +5,9 @@ import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../components/ui/dialog";
-import { Plus, PencilSimple, Trash, Copy, CheckCircle, Lock } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, Copy, CheckCircle, Lock, PaperPlaneTilt } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import WhatsAppCredsButton from "../../components/WhatsAppCredsButton";
 
 export default function AdminStudents() {
   const [items, setItems] = useState([]);
@@ -65,7 +66,10 @@ export default function AdminStudents() {
       setOpen(false);
       // If parent was created, show creds
       if (!editing && res.data.generated_parent_password) {
-        setCreds({ email: res.data.parent_email, password: res.data.generated_parent_password });
+        setCreds({
+          email: res.data.parent_email, password: res.data.generated_parent_password,
+          phone: form.parent_phone, name: form.parent_name, role: "parent",
+        });
         setCredsOpen(true);
       }
       load();
@@ -206,6 +210,13 @@ export default function AdminStudents() {
               navigator.clipboard.writeText(`البريد: ${creds?.email}\nكلمة المرور: ${creds?.password}`);
               toast.success("تم نسخ البيانات");
             }}>نسخ كل البيانات</Button>
+            {creds?.phone && (
+              <WhatsAppCredsButton
+                phone={creds?.phone} name={creds?.name} email={creds?.email}
+                password={creds?.password} role="parent"
+                className="w-full"
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

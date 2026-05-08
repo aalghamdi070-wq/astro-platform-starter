@@ -4,8 +4,9 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../components/ui/dialog";
-import { Plus, Trash, Copy, CheckCircle, Lock } from "@phosphor-icons/react";
+import { Plus, Trash, Copy, CheckCircle, Lock, PaperPlaneTilt } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import WhatsAppCredsButton from "../../components/WhatsAppCredsButton";
 
 export default function AdminParents() {
   const [items, setItems] = useState([]);
@@ -28,7 +29,7 @@ export default function AdminParents() {
       if (!payload.password) payload.password = Math.random().toString(36).slice(2, 10);
       const { data } = await api.post("/parents", payload);
       toast.success("تمت إضافة ولي الأمر");
-      setCreds({ email: data.email, password: payload.password });
+      setCreds({ email: data.email, password: payload.password, phone: data.phone, name: data.name, role: "parent" });
       setForm({ name: "", email: "", password: "", phone: "" });
       setOpen(false); setCredsOpen(true); load();
     } catch (err) { toast.error(formatApiError(err.response?.data?.detail)); }
@@ -37,6 +38,15 @@ export default function AdminParents() {
   const del = async (id) => {
     if (!window.confirm("حذف ولي الأمر؟ سيتم فصل الطلاب المرتبطين به.")) return;
     await api.delete(`/parents/${id}`); toast.success("تم الحذف"); load();
+  };
+
+  const resendCreds = async (p) => {
+    if (!window.confirm(`سيتم توليد كلمة مرور جديدة وإرسالها لـ ${p.name} عبر واتساب. متابعة؟`)) return;
+    try {
+      const { data } = await api.post(`/parents/${p.id}/reset-password`);
+      setCreds({ email: data.email, password: data.password, phone: data.phone, name: data.name, role: "parent" });
+      setCredsOpen(true);
+    } catch (err) { toast.error("فشل توليد كلمة المرور"); }
   };
 
   const childrenOf = (pid) => students.filter((s) => s.parent_id === pid);
@@ -94,7 +104,12 @@ export default function AdminParents() {
                         {kids.map((k) => <span key={k.id} className="text-xs bg-[#0A2540]/5 border border-[#0A2540]/20 rounded-full px-2 py-0.5">{k.name}</span>)}
                       </div>}
                   </td>
-                  <td className="p-3"><Button size="icon" variant="ghost" onClick={() => del(p.id)} data-testid={`delete-parent-${p.id}`}><Trash size={16} color="#E63946" /></Button></td>
+                  <td className="p-3">
+                    <div className="flex gap-1">
+                      <Button size="icon" variant="ghost" onClick={() => resendCreds(p)} title="إعادة إرسال البيانات عبر واتساب"><PaperPlaneTilt size={16} color="#25D366" weight="fill" /></Button>
+                      <Button size="icon" variant="ghost" onClick={() => del(p.id)} data-testid={`delete-parent-${p.id}`}><Trash size={16} color="#E63946" /></Button>
+                    </div>
+                  </td>
                 </tr>
               );
             })}
@@ -106,7 +121,7 @@ export default function AdminParents() {
         <DialogContent dir="rtl" data-testid="parent-creds-dialog">
           <DialogHeader>
             <DialogTitle className="font-heading flex items-center gap-2">
-              <CheckCircle size={20} weight="fill" color="#2A9D8F" /> تم إنشاء حساب ولي الأمر
+              <CheckCircle size={20} weight="fill" color="#2A9D8F" /> بيانات حساب ولي الأمر
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
@@ -125,6 +140,13 @@ export default function AdminParents() {
               navigator.clipboard.writeText(`البريد: ${creds?.email}\nكلمة المرور: ${creds?.password}`);
               toast.success("تم نسخ البيانات");
             }}>نسخ كل البيانات</Button>
+            {creds?.phone && (
+              <WhatsAppCredsButton
+                phone={creds?.phone} name={creds?.name} email={creds?.email}
+                password={creds?.password} role="parent"
+                className="w-full"
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

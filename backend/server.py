@@ -443,6 +443,30 @@ async def delete_staff(uid: str, user: dict = Depends(require_roles(ROLE_ADMIN))
                                "role": {"$in": list(STAFF_ROLES)}})
     return {"ok": True}
 
+@api.post("/staff/{uid}/reset-password")
+async def reset_staff_password(uid: str, user: dict = Depends(require_roles(ROLE_ADMIN))):
+    target = await db.users.find_one({"id": uid, "school_id": user["school_id"]},
+                                     {"_id": 0, "password_hash": 0})
+    if not target:
+        raise HTTPException(404, "غير موجود")
+    new_pw = uuid.uuid4().hex[:8]
+    await db.users.update_one({"id": uid}, {"$set": {"password_hash": hash_password(new_pw)}})
+    return {"id": uid, "name": target["name"], "email": target["email"],
+            "phone": target.get("phone"), "role": target["role"], "password": new_pw}
+
+@api.post("/parents/{uid}/reset-password")
+async def reset_parent_password(uid: str, user: dict = Depends(require_roles(ROLE_ADMIN))):
+    target = await db.users.find_one(
+        {"id": uid, "school_id": user["school_id"], "role": ROLE_PARENT},
+        {"_id": 0, "password_hash": 0},
+    )
+    if not target:
+        raise HTTPException(404, "غير موجود")
+    new_pw = uuid.uuid4().hex[:8]
+    await db.users.update_one({"id": uid}, {"$set": {"password_hash": hash_password(new_pw)}})
+    return {"id": uid, "name": target["name"], "email": target["email"],
+            "phone": target.get("phone"), "role": ROLE_PARENT, "password": new_pw}
+
 # Backward-compat: keep /teachers POST as alias for staff teacher
 @api.post("/teachers")
 async def create_teacher_alias(data: StaffIn, user: dict = Depends(require_roles(ROLE_ADMIN))):

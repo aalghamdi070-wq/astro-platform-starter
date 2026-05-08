@@ -5,8 +5,9 @@ import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../components/ui/dialog";
-import { Plus, Trash, ShieldCheck, Copy, CheckCircle, Lock } from "@phosphor-icons/react";
+import { Plus, Trash, ShieldCheck, Copy, CheckCircle, Lock, PaperPlaneTilt } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import WhatsAppCredsButton from "../../components/WhatsAppCredsButton";
 
 const ROLE_OPTIONS = [
   { v: "vice_principal", l: "وكيل المدرسة" },
@@ -44,7 +45,7 @@ export default function AdminStaffRoles() {
       const { data } = await api.post("/staff", payload);
       toast.success("تم الإنشاء");
       if (data.generated_password) {
-        setCreds({ email: data.email, password: data.generated_password });
+        setCreds({ email: data.email, password: data.generated_password, phone: data.phone, name: data.name, role: data.role });
         setCredsOpen(true);
       }
       setOpen(false); setForm({ name: "", email: "", phone: "", role: "vice_principal", password: "" });
@@ -55,6 +56,15 @@ export default function AdminStaffRoles() {
   const del = async (id) => {
     if (!window.confirm("حذف الحساب؟")) return;
     await api.delete(`/staff/${id}`); toast.success("تم الحذف"); load();
+  };
+
+  const resendCreds = async (s) => {
+    if (!window.confirm(`سيتم توليد كلمة مرور جديدة وإرسالها لـ ${s.name} عبر واتساب. متابعة؟`)) return;
+    try {
+      const { data } = await api.post(`/staff/${s.id}/reset-password`);
+      setCreds({ email: data.email, password: data.password, phone: data.phone, name: data.name, role: data.role });
+      setCredsOpen(true);
+    } catch (err) { toast.error("فشل توليد كلمة المرور"); }
   };
 
   return (
@@ -109,7 +119,12 @@ export default function AdminStaffRoles() {
                 <td className="p-3"><span className="px-2 py-0.5 text-xs bg-[#0A2540]/5 border border-[#0A2540]/20 rounded-full">{ROLE_LABEL[s.role]}</span></td>
                 <td className="p-3 text-slate-600">{s.email}</td>
                 <td className="p-3">{s.phone || "—"}</td>
-                <td className="p-3"><Button size="icon" variant="ghost" onClick={() => del(s.id)}><Trash size={16} color="#E63946" /></Button></td>
+                <td className="p-3">
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" onClick={() => resendCreds(s)} title="إعادة إرسال البيانات عبر واتساب"><PaperPlaneTilt size={16} color="#25D366" weight="fill" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => del(s.id)}><Trash size={16} color="#E63946" /></Button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -125,6 +140,13 @@ export default function AdminStaffRoles() {
               <div className="flex justify-between items-center"><span>البريد: <strong>{creds?.email}</strong></span><Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(creds?.email || ""); toast.success("تم النسخ"); }}><Copy size={14} /></Button></div>
               <div className="flex justify-between items-center"><span><Lock size={12} className="inline ms-1" /> كلمة المرور: <strong>{creds?.password}</strong></span><Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(creds?.password || ""); toast.success("تم النسخ"); }}><Copy size={14} /></Button></div>
             </div>
+            {creds?.phone && (
+              <WhatsAppCredsButton
+                phone={creds?.phone} name={creds?.name} email={creds?.email}
+                password={creds?.password} role={creds?.role || "vice_principal"}
+                className="w-full"
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

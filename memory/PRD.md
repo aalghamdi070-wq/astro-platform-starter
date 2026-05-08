@@ -60,6 +60,15 @@
 - Teacher: `teacher@school.com / Teacher@123`
 - Parent: `parent@school.com / Parent@123`
 
+### Iteration 5 — WhatsApp Click-to-Chat for credentials handover
+- New `lib/whatsapp.js` helper: `wa.me` link generator with phone normalization (Saudi 05x → 9665x)
+- New `WhatsAppCredsButton` component (green WhatsApp button) opens admin's WhatsApp with pre-filled message containing credentials
+- New endpoints: `POST /api/staff/{uid}/reset-password` & `POST /api/parents/{uid}/reset-password` (admin only) — generates new password and returns it for handover
+- "Send via WhatsApp" added to all credential dialogs (Teacher / Vice / Counselor / Activity / Parent)
+- "Resend credentials" paper-plane button on all staff/parents tables — resets pw + opens WhatsApp link
+- Uses admin's regular phone number — no API key, no Twilio account required
+- Future-proof: keeps the door open for Phase 2 (Meta WhatsApp Business API) later
+
 ## Backlog
 ### Phase 2 (needs external integrations / user inputs)
 - [ ] WhatsApp messaging (Twilio or Meta Cloud API) — pending provider choice + keys
