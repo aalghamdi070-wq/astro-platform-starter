@@ -31,7 +31,7 @@ export default function AdminTeachers() {
       if (editing) {
         const payload = { name: form.name, email: form.email, phone: form.phone, subject_ids: form.subject_ids };
         if (form.password) payload.password = form.password;
-        await api.put(`/teachers/${editing.id}`, payload);
+        await api.put(`/staff/${editing.id}`, payload);
         toast.success("تم التحديث");
       } else {
         const payload = { name: form.name, email: form.email, phone: form.phone, subject_ids: form.subject_ids };

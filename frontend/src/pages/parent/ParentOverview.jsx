@@ -1,28 +1,34 @@
 import { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { useAuth } from "../../contexts/AuthContext";
-import { Student } from "@phosphor-icons/react";
+import { Student, ThumbsUp, ThumbsDown, Newspaper, Bell } from "@phosphor-icons/react";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from "recharts";
 
 export default function ParentOverview() {
   const { user } = useAuth();
   const [children, setChildren] = useState([]);
-  const [allGrades, setAllGrades] = useState([]);
-  const [subjects, setSubjects] = useState([]);
+  const [records, setRecords] = useState([]);
+  const [news, setNews] = useState([]);
+  const [notifs, setNotifs] = useState([]);
 
   useEffect(() => {
     Promise.all([
       api.get("/parents/me/children"),
-      api.get("/subjects"),
-    ]).then(([c, s]) => {
-      setChildren(c.data); setSubjects(s.data);
-      Promise.all(c.data.map((ch) => api.get(`/grades?student_id=${ch.id}`))).then((res) => {
-        const list = res.flatMap((r, i) => r.data.map((g) => ({ ...g, _student: c.data[i] })));
-        setAllGrades(list);
-      });
-    });
+      api.get("/student-records"),
+      api.get("/news"),
+      api.get("/notifications/me"),
+    ]).then(([c, r, n, no]) => { setChildren(c.data); setRecords(r.data); setNews(n.data); setNotifs(no.data); });
   }, []);
 
-  const subName = (id) => subjects.find((s) => s.id === id)?.name || "—";
+  const positive = records.filter((r) => r.kind === "behavior_positive" || r.kind === "motivational").length;
+  const negative = records.filter((r) => r.kind === "behavior_negative").length;
+  const homework = records.filter((r) => r.kind === "homework").length;
+
+  const childStats = children.map((ch) => {
+    const rs = records.filter((r) => r.student_id === ch.id);
+    const points = rs.reduce((acc, r) => acc + (r.points || 0), 0);
+    return { name: ch.name, points, records: rs.length };
+  });
 
   return (
     <div className="space-y-6" data-testid="parent-overview">
@@ -39,56 +45,78 @@ export default function ParentOverview() {
         </div>
       ) : (
         <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {children.map((ch) => {
-              const grs = allGrades.filter((g) => g._student?.id === ch.id);
-              const avg = grs.length
-                ? Math.round(grs.reduce((a, g) => a + (g.score / g.max_score) * 100, 0) / grs.length)
-                : 0;
-              return (
-                <div key={ch.id} className="bg-white border border-slate-200 rounded-lg p-5">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 bg-[#0A2540]/5 rounded-full flex items-center justify-center">
-                      <Student size={20} weight="duotone" color="#0A2540" />
-                    </div>
-                    <div>
-                      <div className="font-heading font-bold">{ch.name}</div>
-                      <div className="text-xs text-slate-500">{ch.gender}</div>
-                    </div>
-                  </div>
-                  <div className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-1">المعدل العام</div>
-                  <div className="font-heading text-4xl font-black" style={{ color: avg >= 50 ? "#2A9D8F" : "#E63946" }}>{avg}%</div>
-                </div>
-              );
-            })}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard label="الأبناء" value={children.length} icon={Student} c="#0A2540" />
+            <StatCard label="نقاط إيجابية" value={positive} icon={ThumbsUp} c="#2A9D8F" />
+            <StatCard label="ملاحظات" value={negative} icon={ThumbsDown} c="#E63946" />
+            <StatCard label="إشعارات" value={notifs.filter((n) => !n.read).length} icon={Bell} c="#F4A261" />
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="p-4 border-b border-slate-200">
-              <h3 className="font-heading font-bold">آخر الدرجات</h3>
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-6">
+              <div className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-1">مقارنة الأداء</div>
+              <h3 className="font-heading text-lg font-bold mb-4">نقاط الأبناء</h3>
+              <div className="h-64">
+                {childStats.length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-sm text-slate-400">لا توجد بيانات بعد</div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={childStats}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} />
+                      <Tooltip contentStyle={{ direction: "rtl", border: "1px solid #e2e8f0", borderRadius: 8 }} />
+                      <Bar dataKey="points" fill="#0A2540" radius={[4, 4, 0, 0]} name="النقاط" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
             </div>
-            <table className="w-full text-sm" dir="rtl">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr><th className="p-3 text-start font-bold">الطالب</th><th className="p-3 text-start font-bold">المادة</th><th className="p-3 text-start font-bold">الاختبار</th><th className="p-3 text-start font-bold">الدرجة</th></tr>
-              </thead>
-              <tbody>
-                {allGrades.length === 0 && <tr><td colSpan={4} className="p-8 text-center text-slate-400">لا توجد درجات بعد</td></tr>}
-                {allGrades.map((g) => {
-                  const pct = Math.round((g.score / g.max_score) * 100);
-                  return (
-                    <tr key={g.id} className="border-b border-slate-100">
-                      <td className="p-3 font-medium">{g._student?.name}</td>
-                      <td className="p-3">{subName(g.subject_id)}</td>
-                      <td className="p-3">{g.exam_name}</td>
-                      <td className="p-3"><span className="font-bold" style={{ color: pct >= 50 ? "#2A9D8F" : "#E63946" }}>{g.score}</span><span className="text-slate-500"> / {g.max_score}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+
+            <div className="bg-white border border-slate-200 rounded-lg p-5">
+              <div className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-2">آخر السجلات</div>
+              <ul className="space-y-2 text-sm max-h-60 overflow-y-auto">
+                {records.length === 0 && <li className="text-slate-400 text-center py-6">لا توجد سجلات</li>}
+                {records.slice(0, 8).map((r) => (
+                  <li key={r.id} className="border-b border-slate-100 pb-2">
+                    <div className="font-bold">{r.title}</div>
+                    {r.notes && <div className="text-xs text-slate-500">{r.notes}</div>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-lg p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Newspaper size={18} weight="duotone" color="#0A2540" />
+              <h3 className="font-heading font-bold">أخبار المدرسة</h3>
+            </div>
+            <div className="grid md:grid-cols-2 gap-3">
+              {news.length === 0 && <div className="md:col-span-2 text-sm text-slate-400 text-center py-6">لا توجد أخبار بعد</div>}
+              {news.slice(0, 4).map((n) => (
+                <div key={n.id} className="border border-slate-200 rounded-md p-4">
+                  <div className="font-bold mb-1">{n.title}</div>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">{n.body}</p>
+                  <div className="text-[10px] text-slate-400 mt-2">{new Date(n.created_at).toLocaleDateString("ar")}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function StatCard({ label, value, icon: I, c }) {
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg p-5">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs uppercase tracking-widest font-bold text-slate-500">{label}</span>
+        <I size={20} weight="duotone" color={c} />
+      </div>
+      <div className="font-heading text-4xl font-black" style={{ color: c }}>{value}</div>
     </div>
   );
 }

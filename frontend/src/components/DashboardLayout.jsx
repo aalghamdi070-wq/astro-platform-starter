@@ -1,11 +1,13 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "./ui/button";
 import {
-  House, ChalkboardTeacher, Books, Calendar, ChartLine,
-  ClipboardText, Robot, Student, SignOut, GraduationCap, UsersThree,
-  UserCircleGear, Buildings,
+  House, ChalkboardTeacher, Books, Calendar, ClipboardText, Robot,
+  Student, SignOut, GraduationCap, UsersThree, UserCircleGear, Buildings,
+  Megaphone, Newspaper, ArrowsLeftRight, Bell, FileArrowUp, ShieldCheck,
 } from "@phosphor-icons/react";
+import api from "../lib/api";
 
 const NAV = {
   admin: [
@@ -13,34 +15,64 @@ const NAV = {
     { to: "/admin/students", label: "الطلاب", icon: Student },
     { to: "/admin/parents", label: "أولياء الأمور", icon: UserCircleGear },
     { to: "/admin/teachers", label: "المعلمون", icon: ChalkboardTeacher },
+    { to: "/admin/staff-roles", label: "الإدارة (وكيل/موجه)", icon: ShieldCheck },
     { to: "/admin/classes", label: "الفصول", icon: UsersThree },
     { to: "/admin/subjects", label: "المواد", icon: Books },
     { to: "/admin/schedule", label: "الجدول", icon: Calendar },
-    { to: "/admin/ai-reports", label: "تقارير ذكية", icon: ChartLine },
+    { to: "/admin/imports", label: "استيراد Excel", icon: FileArrowUp },
+    { to: "/admin/news", label: "الأخبار والأنشطة", icon: Newspaper },
     { to: "/admin/school", label: "بيانات المدرسة", icon: Buildings },
   ],
   teacher: [
     { to: "/teacher", label: "الرئيسية", icon: House, end: true },
-    { to: "/teacher/attendance", label: "الحضور", icon: ClipboardText },
-    { to: "/teacher/grades", label: "الدرجات", icon: GraduationCap },
+    { to: "/teacher/attendance", label: "تحضير الطلاب", icon: ClipboardText },
+    { to: "/teacher/follow-up", label: "سجل المتابعة", icon: Megaphone },
+    { to: "/teacher/transfers", label: "التحويلات", icon: ArrowsLeftRight },
     { to: "/teacher/assistant", label: "المساعد الذكي", icon: Robot },
   ],
   parent: [
     { to: "/parent", label: "الرئيسية", icon: House, end: true },
   ],
+  vice_principal: [
+    { to: "/vice-principal", label: "الرئيسية", icon: House, end: true },
+    { to: "/vice-principal/transfers", label: "التحويلات", icon: ArrowsLeftRight },
+  ],
+  counselor: [
+    { to: "/counselor", label: "الرئيسية", icon: House, end: true },
+    { to: "/counselor/transfers", label: "التحويلات", icon: ArrowsLeftRight },
+  ],
+  activity_leader: [
+    { to: "/activity", label: "الرئيسية", icon: House, end: true },
+    { to: "/activity/news", label: "الأخبار والأنشطة", icon: Newspaper },
+  ],
 };
 
-const ROLE_LABEL = { admin: "مدير", teacher: "معلم", parent: "ولي أمر" };
+const ROLE_LABEL = {
+  admin: "مدير", teacher: "معلم", parent: "ولي أمر",
+  vice_principal: "وكيل المدرسة", counselor: "موجه طلابي", activity_leader: "رائد النشاط",
+};
 
 export default function DashboardLayout({ role }) {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const items = NAV[role] || [];
+  const [notifs, setNotifs] = useState([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-    nav("/login");
+  const loadNotifs = async () => {
+    try { const { data } = await api.get("/notifications/me"); setNotifs(data); } catch {}
   };
+  useEffect(() => {
+    loadNotifs();
+    const t = setInterval(loadNotifs, 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  const unread = notifs.filter((n) => !n.read).length;
+
+  const markAll = async () => { await api.post("/notifications/read-all"); loadNotifs(); };
+
+  const handleLogout = async () => { await logout(); nav("/login"); };
 
   return (
     <div className="min-h-screen bg-slate-50 flex" data-testid={`${role}-layout`}>
@@ -97,8 +129,14 @@ export default function DashboardLayout({ role }) {
               <h2 className="font-heading text-xl font-bold tracking-tight" data-testid="page-title">لوحة التحكم</h2>
               <p className="text-xs text-slate-500 mt-0.5">مرحباً، {user?.name}</p>
             </div>
-            <div className="md:hidden">
-              <Button variant="outline" size="sm" onClick={handleLogout} data-testid="logout-btn-mobile">خروج</Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setDrawerOpen((v) => !v)} className="relative" data-testid="notif-btn">
+                <Bell size={18} weight={unread ? "fill" : "regular"} />
+                {unread > 0 && <span className="absolute -top-1 -right-1 bg-[#E63946] text-white text-[10px] rounded-full w-5 h-5 flex items-center justify-center font-bold">{unread}</span>}
+              </Button>
+              <div className="md:hidden">
+                <Button variant="outline" size="sm" onClick={handleLogout} data-testid="logout-btn-mobile">خروج</Button>
+              </div>
             </div>
           </div>
         </header>
@@ -106,6 +144,31 @@ export default function DashboardLayout({ role }) {
           <Outlet />
         </main>
       </div>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex" onClick={() => setDrawerOpen(false)}>
+          <div className="absolute inset-0 bg-black/30" />
+          <div className="relative ms-auto w-full max-w-sm bg-white h-full overflow-y-auto" onClick={(e) => e.stopPropagation()} data-testid="notif-drawer">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="font-heading font-bold">الإشعارات</div>
+              <div className="flex gap-1">
+                {unread > 0 && <Button size="sm" variant="ghost" onClick={markAll}>تعليم الكل كمقروء</Button>}
+                <Button size="icon" variant="ghost" onClick={() => setDrawerOpen(false)}>×</Button>
+              </div>
+            </div>
+            <div className="p-4 space-y-2">
+              {notifs.length === 0 && <div className="text-sm text-slate-400 text-center py-8">لا توجد إشعارات</div>}
+              {notifs.map((n) => (
+                <div key={n.id} className={`p-3 rounded-md border ${n.read ? "bg-slate-50 border-slate-200" : "bg-[#0A2540]/5 border-[#0A2540]/30"}`}>
+                  <div className="font-bold text-sm">{n.title}</div>
+                  <div className="text-xs text-slate-600 mt-1 leading-relaxed">{n.body}</div>
+                  <div className="text-[10px] text-slate-400 mt-2">{new Date(n.created_at).toLocaleString("ar")}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
